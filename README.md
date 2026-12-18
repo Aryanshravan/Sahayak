@@ -305,7 +305,7 @@ flowchart LR
         T6["evaluate.py on dev<br/>organiser's scorer"]
     end
     subgraph L4["Cross-platform"]
-        T7["Dart vs Python parity<br/>990+ probes, 28 chat turns"]
+        T7["Dart vs Python parity<br/>960+ probes, 28 chat turns"]
         T8["flutter test<br/>12 dashboard tests"]
     end
     L1 --> L2 --> L3 --> L4
@@ -332,7 +332,7 @@ flowchart LR
 | Odd input (empty, gibberish, one word, symbols) | 8 / 8 |
 | Behaviour checks in `selfcheck_robust.py` | 46 / 46 |
 | Numbers in replies found in the cited section | 1,132 checked, **0 invented** |
-| Dart (phone) vs Python (laptop) parity | 0 real differences on 990+ probes and 28 chat turns |
+| Dart (phone) vs Python (laptop) parity | 0 real differences on 960+ probes and 28 chat turns |
 | App tests (`flutter test`) | 12 / 12 |
 
 The tests cover every propagation rule of the role dashboards: a patient request reaches the ASHA list and the Admin counts, an ASHA visit updates the patient and Admin, patient confirmation and mismatch flags, one-way Admin messages with read receipts, and persistence across a restart.
