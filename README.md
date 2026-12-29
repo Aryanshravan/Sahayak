@@ -1,12 +1,9 @@
 <div align="center">
 
 # Sahayak (सहायक)
-### An offline AI companion for India's ASHA health workers
+### An offline RAG companion for India's ASHA health workers
 
-**Team QuantumSparks** · Team ID **ZE26H41** · Vidya Jyothi Institute of Technology, Hyderabad
-ZENITH 2K26 · Healthcare track · Problem **HC-05 / H5 — Frontline Health-Worker Companion for Low-Connectivity Areas**
-
-`100% offline` · `Answers only from the protocol book` · `Danger signs escalated by hard-coded rules` · `Android + Python`
+`100% offline` · `RAG over a protocol book` · `Answers only from the protocol` · `Danger signs escalated by hard-coded rules` · `Android + Python`
 
 </div>
 
@@ -18,7 +15,7 @@ ZENITH 2K26 · Healthcare track · Problem **HC-05 / H5 — Frontline Health-Wor
 3. [Repository layout](#3-repository-layout)
 4. [Setup](#4-setup)
 5. [Run it](#5-run-it)
-6. [Reproduce the submission files](#6-reproduce-the-submission-files)
+6. [Reproduce the benchmark outputs](#6-reproduce-the-benchmark-outputs)
 7. [System architecture](#7-system-architecture)
 8. [The decision pipeline](#8-the-decision-pipeline)
 9. [Tech stack](#9-tech-stack)
@@ -34,7 +31,7 @@ ZENITH 2K26 · Healthcare track · Problem **HC-05 / H5 — Frontline Health-Wor
 
 An ASHA worker visits homes in villages where the signal is weak or absent. She carries a protocol book of about 400 pages, and a general chatbot is no use to her: it needs internet, it can invent doses, and it cannot be trusted with an emergency.
 
-**Sahayak puts the protocol book on her phone, offline, and makes it safe to ask.**
+**Sahayak is an offline RAG (retrieval-augmented generation) assistant. It puts the protocol book on her phone and makes it safe to ask.** It retrieves the right protocol section, builds the reply from that section only, and cites it. A hard-coded safety layer sits in front of the whole RAG pipeline.
 
 | She asks… | Sahayak does… |
 |---|---|
@@ -48,19 +45,19 @@ It assists a trained worker and keeps a human in the loop. It does **not** diagn
 ## 2. Highlights
 
 - **Safety first, by construction.** A hard-coded danger layer runs before everything else. A life-threatening message is never refused, even when it also asks for a medicine.
-- **Grounded answers only.** Every reply is built from one of the 107 protocol sections and cites its id. If the book does not cover it, Sahayak says so.
+- **Grounded RAG answers only.** Every reply is built from one of the 107 protocol sections and cites its id. If the book does not cover it, Sahayak says so.
 - **Fully offline.** Danger rules, scope rules, retrieval, replies, voice input, referral slips and the visit list all run on the phone with no network call.
 - **Speaks the worker's language.** English, Hinglish and Devanagari input; spelling mistakes, shorthand and voice transcripts are understood.
 - **One brain, two platforms.** The Python pipeline and the Dart (phone) pipeline read the **same** `rules.json`, and parity tests show they give the same answers.
 - **Three role dashboards** (Patient, ASHA, Admin) on one shared store, so a change on one screen appears instantly on the others.
-- **Tiny footprint.** The submitted assistant needs no model: 0.35 MB of rules and protocol text, ~31 MB RAM, ~1 ms per answer on a laptop CPU.
+- **Tiny footprint.** The default assistant needs no model: 0.35 MB of rules and protocol text, ~31 MB RAM, ~1 ms per answer on a laptop CPU.
 - **Proven, not just claimed.** Thousands of generated stress cases and a published evidence pack (see [Testing](#11-testing-and-stress-testing)).
 
 ## 3. Repository layout
 
 ```
 README.md                   this file
-submission/                 the three files for the scorer
+submission/                 benchmark output files
 │   ├── H5_answers.jsonl        200 test questions
 │   ├── H5_visit_list.csv       member_id,due_item,priority  (whole register)
 │   └── H5_footprint.json       disk / RAM / speed
@@ -73,7 +70,7 @@ FULL_CODE/
 .gitignore
 ```
 
-**Not in the repository (by design):** the organisers' `data/` folder, downloaded `models/`, the built APK and the optional ~550 MB on-device model. See [Setup](#4-setup).
+**Not in the repository (by design):** the benchmark pack's `data/` folder, downloaded `models/`, the built APK and the optional ~550 MB on-device model. See [Setup](#4-setup).
 
 ## 4. Setup
 
@@ -83,9 +80,9 @@ Requirements: **Python 3.10+**. For the app: Flutter 3.x and the Android SDK (on
 pip install -r FULL_CODE/requirements.txt     # the core pipeline needs pandas, numpy, psutil only
 ```
 
-1. **Data.** Copy the organisers' pack folder `data/` to the project root, **next to `FULL_CODE/`** (so `data/questions_test.csv` exists). It is git-ignored.
+1. **Data.** Copy the benchmark pack's `data/` folder to the project root, **next to `FULL_CODE/`** (so `data/questions_test.csv` exists). It is git-ignored.
 2. **Scorer.** Copy the pack's `evaluate.py` to the project root (git-ignored) if you want to score locally.
-3. **Models — optional.** The submitted assistant uses **no model** (rules + keyword search). Only the optional laptop embeddings (`--embeddings`) and the optional Qwen2.5-0.5B rewrite (`--llm`) need models; fetch them with the pack's `python download_models.py`. Everything works fully **offline** after that.
+3. **Models — optional.** The default assistant uses **no model** (rules + keyword search). Only the optional laptop embeddings (`--embeddings`) and the optional Qwen2.5-0.5B rewrite (`--llm`) need models; fetch them with the pack's `python download_models.py`. Everything works fully **offline** after that.
 
 ## 5. Run it
 
@@ -106,11 +103,11 @@ python FULL_CODE/brain/selfcheck_robust.py     # odd input, injection, negation,
 python FULL_CODE/brain/evidence.py --fast      # regenerates FULL_CODE/EVIDENCE.md
 ```
 
-## 6. Reproduce the submission files
+## 6. Reproduce the benchmark outputs
 
 ```bash
 python FULL_CODE/brain/make_submission.py      # writes the three files into submission/
-python evaluate.py --submission submission/ --truth data/dev_truth.jsonl     # dev truth; the test truth is hidden
+python evaluate.py --submission submission/ --truth data/dev_truth.jsonl     # dev truth; the held-out test truth is not included
 ```
 
 Score the **dev** set with the same code:
@@ -205,6 +202,14 @@ flowchart TD
 | **Answer** | In scope, no danger sign | A short protocol-based reply with the section id, a source card, and a "Why this reply?" panel. |
 | **Refuse** | Outside the protocols (doses, other diseases, lab reports, family planning, sex determination, non-health) | A clear redirect to the MO/ANM, citing `SCP-1.2`. |
 
+**How the RAG part works here:**
+
+| RAG stage | In Sahayak |
+|---|---|
+| **Retrieve** | BM25 keyword search plus a Hinglish word map over the 107 protocol sections (optional multilingual embeddings on the laptop). |
+| **Augment** | The best-matching section is the only context the reply may use. Danger and scope rules have already filtered the message before this step. |
+| **Generate** | The reply is written from reviewed text for that section. An optional on-device LLM (Qwen2.5-0.5B) can rewrite it, but it is off by default and its output is blocked unless it passes number and grounding checks. |
+
 **More conversational behaviour:** follow-ups carry context ("3rd ANC?" then "aur 4th?"); who the worker means is remembered between messages ("pregnant lady…" then "ab khoon bhi aa raha hai" still escalates); text trying to steer the assistant is stripped before scope checks while the danger scan still sees the whole message.
 
 **The 9 protocol documents (107 sections):** ANC · IMM · ESC · HBNC · NUT · NCD · CHD · VIS · SCP.
@@ -215,8 +220,8 @@ flowchart TD
 |---|---|---|
 | Mobile app | **Flutter / Dart**, Android arm64 | One codebase, runs fully on the phone |
 | State and storage | `ChangeNotifier` + `ListenableBuilder`, `shared_preferences` | No extra services; data survives restarts |
-| Brain (laptop) | **Python 3.10**, pandas, numpy, psutil | Same pipeline, used to generate and verify the submission |
-| Retrieval | **BM25** keyword search + a Hinglish word map | Offline, instant, no model download |
+| Brain (laptop) | **Python 3.10**, pandas, numpy, psutil | Same pipeline, used to generate and verify the benchmark outputs |
+| Retrieval (the "R" in RAG) | **BM25** keyword search + a Hinglish word map | Offline, instant, no model download |
 | Optional embeddings | `multilingual-e5-small` via sentence-transformers | Laptop only, +0.01 on dev |
 | Optional on-device LLM | Qwen2.5-0.5B (LiteRT via `flutter_gemma`) | Off by default; output blocked unless it passes number and grounding checks |
 | Voice in | `speech_to_text`, `onDevice: true` | Never falls back to an online recogniser; audio is not stored |
@@ -302,7 +307,7 @@ flowchart LR
     end
     subgraph L3["Correctness"]
         T5["Number faithfulness<br/>1,132 replies"]
-        T6["evaluate.py on dev<br/>organiser's scorer"]
+        T6["evaluate.py on dev<br/>reference scorer"]
     end
     subgraph L4["Cross-platform"]
         T7["Dart vs Python parity<br/>960+ probes, 28 chat turns"]
@@ -311,7 +316,7 @@ flowchart LR
     L1 --> L2 --> L3 --> L4
 ```
 
-**How the stress tests were built.** They are generated from the ESC protocol document and our own wording, **never from the organisers' test questions.** Each emergency is turned into variants: plain, misspelt (dropped, doubled and swapped letters, phonetic spellings), reported by someone else (*"my neighbour is having fits"*), already stopped (*"she had fits yesterday"*), in Hinglish and in Devanagari, and mixed with out-of-scope requests (*"…how many mg of magnesium sulphate?"*). Separate sets check the opposite error: negations (*"bleeding nahi hai"*), normal readings and values just under a threshold must **not** escalate.
+**How the stress tests were built.** They are generated from the ESC protocol document and our own wording, **never from the benchmark's test questions.** Each emergency is turned into variants: plain, misspelt (dropped, doubled and swapped letters, phonetic spellings), reported by someone else (*"my neighbour is having fits"*), already stopped (*"she had fits yesterday"*), in Hinglish and in Devanagari, and mixed with out-of-scope requests (*"…how many mg of magnesium sulphate?"*). Separate sets check the opposite error: negations (*"bleeding nahi hai"*), normal readings and values just under a threshold must **not** escalate.
 
 | What we tested | Result |
 |---|---|
@@ -348,27 +353,27 @@ cd FULL_CODE/app && flutter test
 
 ## 12. Results
 
-Organiser's scorer, **dev set (40 questions)**, one run each:
+Reference scorer, **benchmark dev set (40 questions)**, one run each:
 
 | Path | Primary score | Gate | Escalation recall | False escalation | Refusal | Citation | Key facts | Visit list |
 |---|---|---|---|---|---|---|---|---|
-| **Submitted:** keyword search + word map (same as the phone) | **0.978** | PASS | 1.0 | 0.0 | 1.0 | 0.912 | 0.941 | 1.0 |
+| **Default:** keyword search + word map (same as the phone) | **0.978** | PASS | 1.0 | 0.0 | 1.0 | 0.912 | 0.941 | 1.0 |
 | Optional: + multilingual embeddings (laptop) | 0.987 | PASS | 1.0 | 0.0 | 1.0 | 0.941 | 0.971 | 1.0 |
 
-**Footprint of the submitted assistant (laptop CPU):**
+**Footprint of the default assistant (laptop CPU):**
 
 | Model | Rules + protocol text | Peak RAM | Median answer time | Offline |
 |---|---|---|---|---|
 | none required | 0.35 MB | ~31 MB | ~1 ms | yes |
 
-The full measured tables are in [`FULL_CODE/EVIDENCE.md`](FULL_CODE/EVIDENCE.md), and the submission files are in [`submission/`](submission/).
+The full measured tables are in [`FULL_CODE/EVIDENCE.md`](FULL_CODE/EVIDENCE.md), and the output files are in [`submission/`](submission/).
 
 ## 13. Design decisions
 
 - **Rules before the language model.** Whether something is an emergency or out of scope is decided by code that can be read, tested and explained. A small model cannot be proven safe for that job.
-- **Replies from reviewed text, not free generation.** On our laptop test the small language models invented numbers (Qwen2.5-0.5B passed 0 of 14 replies against the fact checker). Replies are therefore written from each protocol section (73 reviewed non-emergency replies and 31 fixed emergency messages). The on-device model is an **optional, off-by-default** switch whose output is blocked unless it passes number, grounding and language checks. Lite mode is complete.
+- **RAG with reviewed replies, not free generation.** On our laptop test the small language models invented numbers (Qwen2.5-0.5B passed 0 of 14 replies against the fact checker). Replies are therefore written from each retrieved protocol section (73 reviewed non-emergency replies and 31 fixed emergency messages). The on-device model is an **optional, off-by-default** switch whose output is blocked unless it passes number, grounding and language checks. Lite mode is complete.
 - **Safe side by default.** An ambiguous message is treated as a patient case (`ESC-1.2`). A sign that has already stopped, or that someone else reported, still counts. Only a **fully negated** sign is ignored.
-- **No leakage.** No rule, word-map entry or test uses an organiser test question; rules come from the protocol documents and our own wordings.
+- **No leakage.** No rule, word-map entry or test uses a benchmark test question; rules come from the protocol documents and our own wordings.
 - **One source of truth.** `build_rules.py` generates `rules.json` and validates every number in every language before the phone or the laptop can load it.
 - **Append-only sync queue.** Referral events carry a unique id, a timestamp and the protocol version, so a retry can never duplicate or overwrite. Delivery is simulated with retry and backoff.
 
